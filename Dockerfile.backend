@@ -1,0 +1,30 @@
+# ---------- Build stage ----------
+FROM maven:3.9.6-eclipse-temurin-21 AS builder
+WORKDIR /app
+
+# Install git to allow repo cloning
+RUN apt-get update && apt-get install -y git
+
+# Clone your backend repo
+RUN git clone https://github.com/2300031507/docker-ecommerce-backend.git .
+
+# Move into the backend project folder (where pom.xml exists)
+WORKDIR /app
+
+# Build the Spring Boot JAR (skip tests for speed)
+RUN mvn clean package -DskipTests
+
+# ---------- Run stage ----------
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+
+# Copy jar from builder stage
+COPY --from=builder /app/target/*.jar app.jar
+
+# Expose backend port
+EXPOSE 8081
+
+# Optional JVM opts
+ENV JAVA_OPTS=""
+
+ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]
